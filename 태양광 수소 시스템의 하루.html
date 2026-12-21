@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>태양광 수소 시스템의 하루</title>
+<meta name="claude:search" content="태양광 발전, 수전해 장치, 수소 저장 탱크, 연료전지가 하루 동안 어떻게 에너지를 주고받는지 시간대별로 보여 주는 시뮬레이션입니다. 슬라이더를 움직이거나 재생하면 전력 흐름과 수소 저장량이 변합니다. 날씨와 정전 같은 재난을 직접 설정하거나 무작위로 일으켜 수소로 부하를 유지하는 모습도 볼 수 있습니다. 재생에너지 수소 저장 시스템 시각화.">
+<style>
+:root{--bg:#f6f7f4;--fg:#1d2321;--mut:#5f6864;--card:#fff;--bd:rgba(0,0,0,.14);--amb:#a8620c;--ambbg:#fbefd8;--tl:#0b6b55;--tlbg:#dff3ec;--gy:#555;--gybg:#ecedea;--rd:#a32d2d;box-sizing:border-box;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px));color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b211f;--fg:#eceee9;--mut:#a3aca7;--card:#252c29;--bd:rgba(255,255,255,.16);--amb:#f0a940;--ambbg:#4a3210;--tl:#62d1ac;--tlbg:#0d3b30;--gy:#bbb;--gybg:#333936;--rd:#f09595;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b211f;--fg:#eceee9;--mut:#a3aca7;--card:#252c29;--bd:rgba(255,255,255,.16);--amb:#f0a940;--ambbg:#4a3210;--tl:#62d1ac;--tlbg:#0d3b30;--gy:#bbb;--gybg:#333936;--rd:#f09595;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0 auto;max-width:720px;background:var(--bg);color:var(--fg);font:15px/1.6 "Pretendard","Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif}
+h1{font-size:20px;font-weight:600;margin:4px 0 12px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:10px}
+.clock{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;min-width:74px}
+button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--tl);outline-offset:2px}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--tl)}
+.mode{display:inline-block;padding:3px 12px;border-radius:99px;font-weight:500;font-size:14px;background:var(--gybg);color:var(--gy)}
+.mode.mk{background:var(--tlbg);color:var(--tl)}.mode.pw{background:var(--ambbg);color:var(--amb)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:12px}
+svg{display:block;width:100%;height:auto}
+svg text{fill:var(--fg);font-family:inherit}
+.s{font-size:12px;fill:var(--mut)!important}
+.n{stroke-width:1.2}.na{fill:var(--ambbg);stroke:var(--amb)}.nt{fill:var(--tlbg);stroke:var(--tl)}.ng{fill:var(--gybg);stroke:var(--gy)}
+.fl{fill:none;stroke-width:2.5;stroke-dasharray:6 6;opacity:.14}.fl.on{opacity:1;animation:mv .8s linear infinite}
+.amb{stroke:var(--amb);color:var(--amb)}.tl{stroke:var(--tl);color:var(--tl)}
+@keyframes mv{to{stroke-dashoffset:-12}}
+@media (prefers-reduced-motion:reduce){.fl.on{animation:none}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.grid div{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 12px}
+.grid small{display:block;color:var(--mut);font-size:12px}
+.grid b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+#warn{color:var(--rd);font-size:14px;min-height:22px;margin:0 0 8px}
+.note{color:var(--mut);font-size:13px;margin:0}
+.mode.bd{background:rgba(163,45,45,.16);color:var(--rd)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 16px;align-items:center;font-size:14px}
+.ctl label{display:flex;align-items:center;gap:8px}.ctl label span{min-width:64px}.ctl input[type=range]{min-width:80px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+button[aria-pressed=true]{background:var(--tlbg);border-color:var(--tl);color:var(--tl)}
+#warn.ok{color:var(--tl)}
+</style>
+</head>
+<body>
+<h1>태양광 수소 시스템의 하루</h1>
+<div class="bar">
+<span class="clock" id="clk">12:00</span>
+<button id="pb" type="button">재생</button>
+<input id="t" type="range" min="0" max="95" value="48" aria-label="시각">
+<span class="mode" id="mode" aria-live="polite"></span>
+</div>
+<div class="card ctl">
+<div class="seg" role="group" aria-label="날씨"><button type="button" data-w="0" aria-pressed="true">맑음</button><button type="button" data-w="1" aria-pressed="false">흐림</button><button type="button" data-w="2" aria-pressed="false">태풍</button></div>
+<div class="seg"><button type="button" id="rnd">재난 무작위 발생</button><button type="button" id="rst">초기화</button></div>
+<label><span>정전 시작</span><input id="os" type="range" min="0" max="23" value="6"><b id="osv"></b></label>
+<label><span>정전 시간</span><input id="od" type="range" min="0" max="18" value="0"><b id="odv"></b></label>
+<label><input id="cr" type="checkbox">정전 중 필수 부하만 유지 (60%)</label>
+</div>
+<div class="card">
+<svg viewBox="0 0 680 190" role="img" aria-label="태양광, 수전해, 수소 저장, 연료전지, 부하 사이의 에너지 흐름">
+<path id="f0" class="fl amb" d="M66 74V38H602V72"/>
+<text class="s" x="334" y="30" text-anchor="middle">직접 공급</text>
+<text id="wx" class="s" x="20" y="22"></text>
+<text id="gx" class="s" x="660" y="22" text-anchor="end"></text>
+<line id="f1" class="fl amb" x1="115" y1="108" x2="151" y2="108"/>
+<line id="f2" class="fl tl" x1="249" y1="108" x2="285" y2="108"/>
+<line id="f3" class="fl tl" x1="383" y1="108" x2="419" y2="108"/>
+<line id="f4" class="fl amb" x1="517" y1="108" x2="553" y2="108"/>
+<text class="s" x="133" y="98" text-anchor="middle">전기</text>
+<text class="s" x="267" y="98" text-anchor="middle">H₂</text>
+<text class="s" x="401" y="98" text-anchor="middle">H₂</text>
+<text class="s" x="535" y="98" text-anchor="middle">전기</text>
+<rect class="n na" x="20" y="76" width="92" height="64" rx="8"/>
+<rect class="n nt" x="154" y="76" width="92" height="64" rx="8"/>
+<rect class="n nt" x="288" y="76" width="92" height="64" rx="8"/>
+<rect id="fill" x="289" y="140" width="90" height="0" rx="7" fill="var(--tl)" opacity=".3"/>
+<rect class="n nt" x="422" y="76" width="92" height="64" rx="8"/>
+<rect class="n ng" x="556" y="76" width="92" height="64" rx="8"/>
+<g font-size="14" font-weight="500" text-anchor="middle">
+<text x="66" y="101">태양광</text><text x="200" y="101">수전해</text><text x="334" y="101">수소 저장</text><text x="468" y="101">연료전지</text><text x="602" y="101">부하</text>
+</g>
+<g class="s" text-anchor="middle">
+<text id="v0" x="66" y="124"></text><text id="v1" x="200" y="124"></text><text id="v2" x="334" y="124"></text><text id="v3" x="468" y="124"></text><text id="v4" x="602" y="124"></text>
+</g>
+<text class="s" x="200" y="164" text-anchor="middle">물 공급, O₂ 배출</text>
+<text class="s" x="468" y="164" text-anchor="middle">공기 공급, 물과 열 배출</text>
+</svg>
+</div>
+<div class="card">
+<svg viewBox="0 0 680 160" role="img" aria-label="하루 동안의 태양광 출력과 부하 곡선">
+<rect id="og" y="10" height="120" fill="var(--rd)" opacity=".14"/>
+<path id="pa" fill="var(--ambbg)" stroke="var(--amb)" stroke-width="2"/>
+<path id="tp" fill="none" stroke="var(--tl)" stroke-width="2.5"/>
+<path id="lp" fill="none" stroke="var(--gy)" stroke-width="2" stroke-dasharray="5 4"/>
+<line x1="40" y1="130" x2="660" y2="130" stroke="var(--bd)"/>
+<line id="mk" y1="10" y2="130" stroke="var(--tl)" stroke-width="2"/>
+<g class="s" text-anchor="middle"><text x="40" y="148">0시</text><text x="195" y="148">6시</text><text x="350" y="148">12시</text><text x="505" y="148">18시</text><text x="660" y="148">24시</text></g>
+<text class="s" x="46" y="20" fill="var(--amb)" style="fill:var(--amb)!important">태양광 출력</text>
+<text class="s" x="140" y="20">부하 (점선)</text>
+<text class="s" x="235" y="20" style="fill:var(--tl)!important">수소 저장량 (0~6 kg)</text>
+<text class="s" x="380" y="20" style="fill:var(--rd)!important">붉은 구간: 계통 정전</text>
+</svg>
+</div>
+<p id="warn" role="status"></p>
+<div class="grid">
+<div><small>태양광 출력</small><b id="g0"></b></div>
+<div><small>부하</small><b id="g1"></b></div>
+<div><small>수전해 입력</small><b id="g2"></b></div>
+<div><small>연료전지 출력</small><b id="g3"></b></div>
+<div><small>수소 저장량</small><b id="g4"></b></div>
+<div><small>수소로 버틸 시간</small><b id="g5"></b></div>
+</div>
+<p class="note">가정: 태양광 15 kW, 수전해 10 kW (효율 70%), 연료전지 6 kW (효율 55%), 탱크 6 kg, 시작 저장량 4 kg. 태양광 출력은 맑음 100%, 흐림 35%, 태풍 8%. 수소 1 kg은 33.3 kWh로 계산했습니다.</p>
+<script>
+const CAP=6,PV=15,EL=10,FC=6,EE=.7,FE=.55,L=33.3,DT=.25,N=96;
+const WF=[1,.35,.08],WN=["맑음","흐림","태풍"];let W=0,OS=6,OD=0;
+const pv=h=>h<6||h>18?0:PV*WF[W]*Math.sin(Math.PI*(h-6)/12);
+const isO=h=>OD>0&&h>=OS&&h<OS+OD;
+const ld=h=>2+1.5*Math.exp(-((h-8)**2)/2)+2.5*Math.exp(-((h-20)**2)/4);
+const S=[];let CR=false;
+function sim(){S.length=0;let tank=4;
+for(let i=0;i<N;i++){const h=i*DT,o=isO(h),p=pv(h),l=ld(h)*(o&&CR?.6:1),d=Math.min(p,l),sur=p-d,def=l-d;
+let el=Math.min(sur,EL),fc=Math.min(def,FC);
+let inn=el*DT*EE/L,out=fc*DT/FE/L;
+if(tank+inn<out){out=tank+inn;fc=out*L*FE/DT}
+if(tank+inn-out>CAP){inn=CAP-tank+out;el=inn*L/EE/DT}
+tank=tank+inn-out;
+S.push({h,o,p,l,d,el,fc,tank,sh:def-fc})}}
+const $=id=>document.getElementById(id),f=(v,u)=>v.toFixed(1)+" "+u;
+const X=h=>40+620*h/24,Y=v=>130-110*v/16;
+function draw(){let a="M"+X(0)+" 130",b="",c="";
+for(let i=0;i<=N;i++){const h=i*DT,s=S[Math.min(i,N-1)];a+="L"+X(h)+" "+Y(pv(h));b+=(i?"L":"M")+X(h)+" "+Y(s.l);c+=(i?"L":"M")+X(h)+" "+(130-110*s.tank/CAP)}
+$("pa").setAttribute("d",a+"L"+X(24)+" 130Z");$("lp").setAttribute("d",b);$("tp").setAttribute("d",c);
+$("og").setAttribute("x",X(OS));$("og").setAttribute("width",620*OD/24)}
+function show(i){const s=S[i],m=Math.floor(s.h),mm=Math.round((s.h-m)*60);
+$("clk").textContent=String(m).padStart(2,"0")+":"+String(mm).padStart(2,"0");
+$("mk").setAttribute("x1",X(s.h));$("mk").setAttribute("x2",X(s.h));
+const mk=s.el>.05,pw=s.fc>.05;
+const md=$("mode");md.className="mode"+(s.o&&s.sh>.05?" bd":mk?" mk":pw?" pw":"");
+md.textContent=s.o?(s.sh>.05?"정전: 수소 소진, 부하 차단":pw?"정전: 수소로 부하 유지":"정전: 태양광으로 유지"):mk?"남는 전기로 수소 생산":pw?"수소로 발전":s.d>.05?"태양광 직접 공급":"대기";
+$("gx").textContent=s.o?"계통 정전":"계통 연결";$("gx").style.setProperty("fill",s.o?"var(--rd)":"var(--mut)","important");$("wx").textContent="날씨: "+WN[W];
+const on=(id,c)=>$(id).classList.toggle("on",c);
+on("f0",s.d>.05);on("f1",mk);on("f2",mk);on("f3",pw);on("f4",pw);
+$("v0").textContent=f(s.p,"kW");$("v1").textContent=f(s.el,"kW");
+$("v2").textContent=f(s.tank,"kg");$("v3").textContent=f(s.fc,"kW");$("v4").textContent=f(s.l,"kW");
+const hh=64*s.tank/CAP;$("fill").setAttribute("y",140-hh);$("fill").setAttribute("height",hh);
+$("g0").textContent=f(s.p,"kW");$("g1").textContent=f(s.l,"kW");$("g2").textContent=f(s.el,"kW");
+$("g3").textContent=f(s.fc,"kW");$("g4").textContent=f(s.tank,"kg");
+const w=$("warn");w.className=s.o&&s.sh<=.05&&pw?"ok":"";
+w.textContent=s.sh>.05?(s.o?"수소가 바닥나 "+f(s.sh,"kW")+" 부하가 끊겼습니다.":"수소가 모자라 "+f(s.sh,"kW")+"는 계통 전력으로 채웁니다."):s.o&&pw?"계통이 끊겼지만 연료전지가 부하 "+f(s.l,"kW")+"를 유지하고 있습니다.":"";
+$("g5").textContent=f(s.tank*L*FE/Math.max(s.l,.1),"시간")}
+const t=$("t");t.oninput=()=>show(+t.value);
+let id=null;const pb=$("pb");
+function stop(){clearInterval(id);id=null;pb.textContent="재생"}
+pb.onclick=()=>{if(id){stop();return}pb.textContent="일시정지";id=setInterval(()=>{t.value=(+t.value+1)%N;show(+t.value)},140)};
+const os=$("os"),od=$("od"),cr=$("cr");
+function ui(){od.max=24-OS;if(OD>24-OS)OD=24-OS;od.value=OD;os.value=OS;$("osv").textContent=OS+"시";$("odv").textContent=OD?OD+"시간":"없음";
+document.querySelectorAll("[data-w]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.w===W));cr.checked=CR;sim();draw();show(+t.value)}
+document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{W=+b.dataset.w;ui()});
+os.oninput=()=>{OS=+os.value;ui()};od.oninput=()=>{OD=+od.value;ui()};cr.onchange=()=>{CR=cr.checked;ui()};
+$("rnd").onclick=()=>{W=1+Math.floor(Math.random()*2);OS=Math.floor(Math.random()*18);OD=4+Math.floor(Math.random()*(Math.min(16,24-OS)-3));t.value=OS*4;ui()};
+$("rst").onclick=()=>{W=0;OS=6;OD=0;CR=false;ui()};
+ui();
+</script>
+</body>
+</html>
